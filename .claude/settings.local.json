@@ -1,0 +1,128 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Agent",
+      "TaskOutput",
+      "Edit",
+      "Write",
+      "WebSearch",
+      "WebFetch",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(gh api:*)",
+      "Bash(gh repo view:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh issue view:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh issue list:*)",
+      "Bash(gh pr diff:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(gh search:*)",
+      "Bash(gh browse:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(wc:*)",
+      "Bash(file:*)",
+      "Bash(du:*)",
+      "Bash(df:*)",
+      "Bash(find:*)",
+      "Bash(tree:*)",
+      "Bash(which:*)",
+      "Bash(type:*)",
+      "Bash(env:*)",
+      "Bash(printenv:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git branch:*)",
+      "Bash(git remote:*)",
+      "Bash(git tag:*)",
+      "Bash(git stash list:*)",
+      "Bash(claude mcp:*)",
+      "Bash(claude plugin:*)",
+      "mcp__*",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); servers=d.get\\(''mcpServers'',{}\\); print\\(json.dumps\\({k:v for k,v in servers.items\\(\\) if ''deepwiki'' in k.lower\\(\\)}, indent=2\\)\\)\")",
+      "Bash(python3:*)",
+      "Bash(git:*)",
+      "Bash(git mv:*)",
+      "Bash(export:*)",
+      "WebFetch(domain:api.github.com)",
+      "Bash(clear:*)",
+      "Bash(/PATH/TO/YOUR/CoS/.claude/hooks/update-checker/check.sh:*)",
+      "Bash(gh:*)",
+      "Bash(chmod +x:*)",
+      "Bash(cp:*)",
+      "Bash(npm install:*)",
+      "Bash(npx playwright:*)",
+      "Bash(source:*)",
+      "Bash(bash:*)",
+      "Bash(yolo:*)",
+      "Bash(clang:*)",
+      "Bash(ssh-add:*)",
+      "Bash(ssh-keygen:*)",
+      "Bash(ssh:*)",
+      "mcp__figma__whoami",
+      "mcp__claude_ai_Gmail__gmail_get_profile",
+      "mcp__claude_ai_Atlassian__atlassianUserInfo",
+      "mcp__claude_ai_Asana__asana_list_workspaces",
+      "mcp__ide__getDiagnostics",
+      "mcp__chrome-devtools__list_pages",
+      "mcp__claude_ai_Google_Calendar__gcal_list_calendars",
+      "Bash(security add-generic-password:*)",
+      "Bash(echo:*)",
+      "Bash(defaults read:*)",
+      "Bash(open:*)",
+      "Bash(command:*)",
+      "Bash(unzip:*)",
+      "Bash(CLAUDECODE= claude:*)",
+      "Bash(codex exec:*)",
+      "Bash(gemini:*)",
+      "Bash(mkdir:*)",
+      "Bash(node:*)",
+      "Bash(rm:*)",
+      "Bash(echo \"1/7: PEON \\(current\\)\" && afplay -v 0.5 ~/.claude/hooks/peon-ping/packs/peon/sounds/PeonWhat1.wav)",
+      "Bash(echo \"2/7: PEON FR\" && afplay -v 0.5 ~/.claude/hooks/peon-ping/packs/peon_fr/sounds/PeonWhat1.wav)",
+      "Bash(echo \"3/7: PEASANT\" && afplay -v 0.5 ~/.claude/hooks/peon-ping/packs/peasant/sounds/PeasantWhat1.wav)",
+      "Bash(echo \"4/7: PEASANT FR\" && afplay -v 0.5 ~/.claude/hooks/peon-ping/packs/peasant_fr/sounds/PeasantWhat1.wav)",
+      "Bash(echo \"5/7: RA2 SOVIET ENGINEER\" && afplay -v 0.5 ~/.claude/hooks/peon-ping/packs/ra2_soviet_engineer/sounds/YesCommander.mp3)",
+      "Bash(echo \"6/7: SC BATTLECRUISER\" && afplay -v 0.5 ~/.claude/hooks/peon-ping/packs/sc_battlecruiser/sounds/BattlecruiserOperational.mp3)",
+      "Bash(echo \"7/7: SC KERRIGAN\" && afplay -v 0.5 ~/.claude/hooks/peon-ping/packs/sc_kerrigan/sounds/KerriganReporting.mp3)",
+      "Bash(npm update:*)",
+      "Bash(claude:*)",
+      "Bash(cd:*)",
+      "Bash(/Users/dusen/google-cloud-sdk/install.sh --quiet --path-update true --command-completion true)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/PATH/TO/YOUR/CoS/.claude/hooks/update-checker/check.sh",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/PATH/TO/YOUR/CoS/.claude/hooks/prompt-history/log-prompt.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
