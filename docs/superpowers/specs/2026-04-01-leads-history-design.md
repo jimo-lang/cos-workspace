@@ -21,16 +21,26 @@ Query Salesforce directly for leads created by Justin. Expand the existing Prosp
 New Express endpoint. Query params:
 - `days` (integer, default `30`) — number of days back to query. `days=0` means all time (no date filter).
 
-SF SOQL query:
+SF SOQL query — built dynamically on the server:
+- When `days > 0`: append `AND CreatedDate >= LAST_N_DAYS:${days}` (integer inlined directly into the string)
+- When `days === 0`: omit the date clause entirely (returns all time)
+
 ```sql
+-- days=30 example:
 SELECT Id, Company, Description, CreatedDate
 FROM Lead
 WHERE CreatedById = '005Uj000009CP77IAG'
-  [AND CreatedDate >= LAST_N_DAYS:N]
+  AND CreatedDate >= LAST_N_DAYS:30
+ORDER BY CreatedDate DESC
+
+-- days=0 (all time):
+SELECT Id, Company, Description, CreatedDate
+FROM Lead
+WHERE CreatedById = '005Uj000009CP77IAG'
 ORDER BY CreatedDate DESC
 ```
 
-`Category` and `Region` are parsed from the `Description` field (format: `"... Category: X | Region: Y | ..."`).
+`Category` and `Region` are parsed from the `Description` field using the known format `"... Category: X | Region: Y | ..."`. If parsing fails (malformed or missing Description), both fields fall back to `""` — the table renders a blank cell rather than crashing.
 
 Response shape:
 ```json
@@ -46,7 +56,13 @@ Response shape:
 ]
 ```
 
-Server-side cache: 2 minutes (same pattern as `/api/dashboard`). Cache key includes `days` param so 30-day and all-time results are cached independently. Auth via existing `getSFCreds()`.
+Server-side cache: 2 minutes, keyed by `days` value so 30-day and all-time results are cached independently:
+```javascript
+let leadsHistoryCache = {}; // { [days]: { data, ts } }
+// hit: leadsHistoryCache[days] && Date.now() - leadsHistoryCache[days].ts < 120000
+// write: leadsHistoryCache[days] = { data: results, ts: Date.now() }
+```
+Auth via existing `getSFCreds()`.
 
 **Error handling:** If SF is unavailable, return `{ error: "...", cached: false }` with HTTP 503. Client shows a stale indicator.
 
