@@ -37,17 +37,23 @@ Below The Drop card on the BD Hub dashboard (`public/index.html`).
   ORDER BY Acct_Owner_Change_Date__c DESC
   ```
 - Response shape mirrors `/api/account-watch`: `{ accounts: [...], fetchedAt }`
-- Server-side cache: 2 minutes, keyed by `days` value (separate from The Drop cache)
+- Server-side cache: 2 minutes, keyed by `days` value (separate from The Drop cache). Cache vars: `laAccountsCache`, `laAccountsCacheTime`.
+- Cutoff formula: `cutoff.setDate(cutoff.getDate() - (days - 1))` — so `days=1` = today only, `days=3` = last 3 calendar days, `days=7` = last 7 calendar days.
+- `Owner.Alias LIKE '%house%'` is a heuristic inherited from The Drop and validated against the Groupon SF org. If house queue aliases change, this filter must be updated in both endpoints.
 - Stale response on SF error (same pattern as account-watch)
-- Reuses existing `POST /api/account-watch/claim` endpoint for claiming — no new claim route needed
+- Reuses existing `POST /api/account-watch/claim` endpoint for claiming — no new claim route needed. **Important:** the claim handler currently only invalidates `accountWatchCache` (The Drop's cache). It must also invalidate `laAccountsCache` so claimed accounts disappear from this card within the next poll cycle.
 
 ---
 
 ## Frontend
 
+### Polling
+- Frontend polls `GET /api/la-accounts?days=N` every 2 minutes (`LAHA_POLL_MS = 2 * 60 * 1000`), matching the server cache TTL.
+- On window change: refetch immediately and reset the "seen IDs" baseline — accounts from the expanded window should not trigger new badges.
+
 ### Card header
 - Title: "LA House Accounts"
-- Window selector: Today / 3 Days / 7 Days (localStorage key: `laha-window`, default: `1`)
+- Window selector: Today / 3 Days / 7 Days (localStorage key: `laha-window`, default: `'1'`)
 
 ### Table columns
 | Account Name | Previous Owner | Status | Pipeline Stage | Date | Action |
@@ -87,9 +93,9 @@ Below The Drop card on the BD Hub dashboard (`public/index.html`).
 
 | Key | Value | Purpose |
 |---|---|---|
-| `laha-window` | `'1'` / `'3'` / `'7'` | Day window selection |
-| `laha-rep-filter` | rep name or `''` | Active previous-owner pill filter |
-| `laha-claimed` | JSON array | Claimed accounts list |
+| `laha-window` | `'1'` / `'3'` / `'7'` | Day window selection (default `'1'`) |
+| `laha-rep-filter` | rep name or `''` (default `''`) | Active previous-owner pill filter |
+| `laha-claimed` | JSON array (default `[]`) | Claimed accounts list |
 
 ---
 
