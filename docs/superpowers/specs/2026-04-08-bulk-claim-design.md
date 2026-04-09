@@ -29,39 +29,37 @@ The page is self-contained with its own CSS (Pokémon theme diverges from the da
 
 ### New endpoint: `GET /api/la-accounts-all`
 
-Same SOQL as `GET /api/la-accounts` but **no date filter** — returns all LA house accounts regardless of `Acct_Owner_Change_Date__c`.
+Returns all LA house accounts with no date filter. Uses `BillingCity/BillingState` instead of `Division__r.Name` because `Division__r.Name` is null on all house accounts in the Groupon SF org — this was validated in session by querying SF directly: `Division__r.Name = 'Los Angeles'` returned 0 house accounts, while the BillingCity approach returned 315+.
 
 ```sql
 SELECT Id, Name, Phone, BillingCity, BillingState,
        Owner.Name, OwnerId,
        Previous_Account_Owner__r.Name,
        Acct_Owner_Change_Date__c,
-       Account_Status__c, Sales_Pipeline_Stage__c,
-       Division__r.Name
+       Account_Status__c, Sales_Pipeline_Stage__c
 FROM Account
 WHERE Owner.Alias LIKE '%house%'
   AND BillingState = 'CA'
-  AND (BillingCity LIKE '%Los Angeles%'
-    OR BillingCity LIKE '%Santa Monica%'
-    OR BillingCity LIKE '%Venice%'
-    OR BillingCity LIKE '%Marina del Rey%'
-    OR BillingCity LIKE '%Long Beach%'
-    OR BillingCity LIKE '%Malibu%'
-    OR BillingCity LIKE '%Redondo Beach%'
-    OR BillingCity LIKE '%Manhattan Beach%'
-    OR BillingCity LIKE '%Hermosa Beach%'
-    OR BillingCity LIKE '%Torrance%'
-    OR BillingCity LIKE '%Hawthorne%'
-    OR BillingCity LIKE '%El Segundo%')
+  AND BillingCity IN (
+    'Los Angeles', 'los angeles', 'Santa Monica', 'Venice',
+    'Marina del Rey', 'Marina Del Rey', 'Long Beach', 'Long beach',
+    'Malibu', 'Redondo Beach', 'Manhattan Beach', 'Hermosa Beach',
+    'Torrance', 'Hawthorne', 'El Segundo', 'Culver City',
+    'Los Angeles Harbor', 'TORRANCE'
+  )
 ORDER BY Name
 ```
 
-- **Why billing address instead of Division__r.Name:** Division field is null on house accounts in the Groupon SF org — billing address is the reliable LA filter.
-- **Cache:** 5-minute server-side cache (single key, no `days` param). Cache var: `laAccountsAllCache`, `laAccountsAllCacheTime`.
-- **Response shape:** `{ accounts: [...], fetchedAt, total }` where each account has: `{ id, name, phone, city, prevOwner, changeDate, status, pipelineStage }`
+- **Why `IN` not `LIKE`:** `IN` is indexable in SOQL; leading-wildcard `LIKE '%city%'` is not. The `IN` list includes known capitalisation variants observed in the SF data (e.g., `'Long beach'`, `'TORRANCE'`, `'Marina Del Rey'`).
+- **Cities explicitly excluded:** Inglewood, Compton, Gardena, Carson — out of scope for PA South / LA market.
+- **Response shape:** `{ accounts: [...], fetchedAt, total }`:
+  - `total` = `accounts.length` (not SF `totalSize`, which may differ if results are paginated — pagination not expected at this volume)
+  - Each account: `{ id, name, phone, city, prevOwner, changeDate, status, pipelineStage }` where `city` maps from `BillingCity`
+  - Full mapper: `{ id: r.Id, name: r.Name, phone: r.Phone||'', city: r.BillingCity||'', prevOwner: r.Previous_Account_Owner__r?.Name||'', changeDate: r.Acct_Owner_Change_Date__c, status: r.Account_Status__c||'', pipelineStage: r.Sales_Pipeline_Stage__c||'' }`
+- **Cache:** 5-minute server-side cache (single key, no `days` param). Cache vars: `laAccountsAllCache` (object or null), `laAccountsAllCacheTime` (number).
 - **Stale + 503 patterns:** same as other endpoints
-- **Claiming:** reuses existing `POST /api/account-watch/claim`. Claim handler must also invalidate `laAccountsAllCache`.
-- **Static route:** `GET /bulk-claim` serves `public/bulk-claim.html`
+- **Claiming:** reuses existing `POST /api/account-watch/claim`. The claim handler must also set `laAccountsAllCache = null` so the next page load reflects ownership changes.
+- **Static route:** `app.get('/bulk-claim', (req, res) => res.sendFile(...))` — an explicit Express route is required; the file will not auto-serve via `express.static` at this path.
 
 ---
 
@@ -97,9 +95,9 @@ ORDER BY Name
 
 ### Table
 - Columns: ☐ | Account Name | City | Prev. Trainer | Status
-- "Select All" checkbox in header — selects all currently visible (filtered) rows
-- Clicking an already-selected "Select All" deselects all visible rows
-- Each row has an individual checkbox
+- **Select All checkbox** (header): three states — unchecked (none selected), indeterminate (some selected), checked (all visible selectable rows selected). Clicking unchecked or indeterminate → selects all visible selectable rows. Clicking checked → deselects all.
+- Already-claimed rows (IDs in `laha-claimed` or `aw-claimed` localStorage) have their checkbox **disabled** and show "✓ Already yours" in the action column. They are never included in the selected count or confirmation modal number.
+- Each selectable row has an individual checkbox
 - Selected rows highlighted with gold left border
 - Status shown as Pokémon-type-styled pills (e.g., "Unclaimed", "Low Capacity")
 
@@ -122,9 +120,14 @@ ORDER BY Name
 - On complete: "← Back to Pokédex" link reloads table
 
 ### Empty / error states
-- No matches: "No Pokémon found for '[keyword]'"
-- SF unavailable: red error banner, retry button
+- No matches for keyword: "No Pokémon found for '[keyword]'"
+- All accounts already claimed: "You caught 'em all! No unclaimed accounts left in the Pokédex." (full-page empty state, no table rendered)
+- SF unavailable on page load: red error banner + "Retry" button that re-calls the endpoint (no page reload)
 - Loading: Pokéball spinner
+
+### Progress view details
+- "Back to Pokédex" triggers `window.location.reload()` — full page reload, re-fetches fresh data from server
+- "Retry" in the failed-accounts list retries **all failed accounts** (not per-account). Updates the session caught counter on success.
 
 ---
 
